@@ -6,6 +6,7 @@ use HiveNova\Core\Database;
 use HiveNova\Core\Config;
 use HiveNova\Core\HTTP;
 use HiveNova\Core\BuildFunctions;
+use HiveNova\Core\ElementListOrder;
 use HiveNova\Core\ElementRequirementService;
 use HiveNova\Core\ResourceUpdate;
 
@@ -451,6 +452,8 @@ class ShowResearchPage extends AbstractGamePage
 				),
 			);
 		}
+
+		$ResearchList = ElementListOrder::unlockedFirst($ResearchList);
 
 		$this->assign(array(
 			'ResearchList'	=> $ResearchList,
