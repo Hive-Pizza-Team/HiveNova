@@ -3805,7 +3805,10 @@ table.tablesorter thead tr .headerSortDown {
 	}
 }
 
-/* Empire / Imperium overview (#783): one column scheme across every section table */
+/* Empire / Imperium overview (#783): one column scheme across every section table.
+   #816: on desktop, fit the sheet to the content width (no calc() planet floor) so
+   many-planet empires do not force a horizontal scroller; column <col> widths stay
+   as shared proportions under table-layout:fixed. Mobile keeps a min-width floor. */
 .empire-sheet {
 	overflow-x: auto;
 	max-width: 100%;
@@ -3818,7 +3821,8 @@ table.tablesorter thead tr .headerSortDown {
 .empire-matrix {
 	table-layout: fixed;
 	border-collapse: collapse;
-	width: max(100%, calc(11rem + 8rem + (var(--empire-planets, 1) * 6.5rem)));
+	width: 100%;
+	max-width: 100%;
 }
 
 .empire-col-label {
@@ -3829,8 +3833,10 @@ table.tablesorter thead tr .headerSortDown {
 	width: 8rem;
 }
 
+/* Desktop: equal share of leftover width (no 6.5rem floor — that overflowed #816).
+   Mobile media query below restores a rem width so 3+ planets scroll in-sheet. */
 .empire-col-planet {
-	width: 6.5rem;
+	width: auto;
 }
 
 .empire-overview td,
