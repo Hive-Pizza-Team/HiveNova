@@ -3805,7 +3805,12 @@ table.tablesorter thead tr .headerSortDown {
 	}
 }
 
-/* Empire / Imperium overview (#783): one column scheme across every section table */
+/* Empire / Imperium overview (#783): one column scheme across every section table.
+   #816: the default ingame chrome caps `content` at 950px (918px inner) and parks
+   the sheet in grid columns 3–4 only, so 15–16 planet accounts stay unreadably
+   narrow even at ~2050px. Desktop reclaim unused gutters on body#imperium and keep
+   a readable planet-column floor (sheet scrolls when the viewport is too narrow).
+   Mobile keeps the #799/#804 min-width floor. */
 .empire-sheet {
 	overflow-x: auto;
 	max-width: 100%;
@@ -3818,7 +3823,8 @@ table.tablesorter thead tr .headerSortDown {
 .empire-matrix {
 	table-layout: fixed;
 	border-collapse: collapse;
-	width: max(100%, calc(11rem + 8rem + (var(--empire-planets, 1) * 6.5rem)));
+	width: 100%;
+	max-width: 100%;
 }
 
 .empire-col-label {
@@ -3829,8 +3835,10 @@ table.tablesorter thead tr .headerSortDown {
 	width: 8rem;
 }
 
+/* Default: equal share of leftover width. Desktop media query below sets a
+   readable rem floor; mobile restores its own rem width for in-sheet scroll. */
 .empire-col-planet {
-	width: 6.5rem;
+	width: auto;
 }
 
 .empire-overview td,
@@ -3839,6 +3847,47 @@ table.tablesorter thead tr .headerSortDown {
 .empire-matrix th {
 	overflow-wrap: anywhere;
 	vertical-align: top;
+}
+
+/* Desktop (#816 follow-up): drop the 950px content cap and unused 1fr/0.5fr
+   gutters so Empire can use ~100vw − 180px menu. A 5.5rem planet floor keeps
+   names/rates readable; excess width scrolls inside .empire-sheet only. */
+@media screen and (min-width: 700px) {
+	body#imperium .wrapper {
+		grid-template-columns: 0 180px minmax(0, 1fr) 0 0;
+	}
+
+	body#imperium content {
+		grid-column: 3 / -1;
+		max-width: none;
+		min-width: 0;
+		overflow-x: hidden;
+	}
+
+	body#imperium header {
+		grid-column: 3 / -1;
+	}
+
+	.empire-overview,
+	.empire-matrix {
+		min-width: calc(11rem + 8rem + (var(--empire-planets, 1) * 5.5rem));
+	}
+
+	.empire-col-planet {
+		width: 5.5rem;
+	}
+
+	.empire-overview td,
+	.empire-overview th,
+	.empire-matrix td,
+	.empire-matrix th {
+		overflow-wrap: normal;
+	}
+
+	.empire-overview td,
+	.empire-matrix td {
+		white-space: nowrap;
+	}
 }
 
 .empire-matrix thead th {
