@@ -94,7 +94,28 @@ class PublicSeoTest extends TestCase
 	public function testDocumentTitleHomeDefaultTemplateWhenKeyMissing(): void
 	{
 		$title = PublicSeo::documentTitle('index', 'Moon', []);
-		$this->assertSame('Moon — Free browser space strategy — Uni 1 frontier', $title);
+		$this->assertSame('Moon: Free Browser Space Strategy MMO, OGame-style', $title);
+		$this->assertLessThan(60, strlen($title));
+	}
+
+	public function testEnglishHomeMetaTitleAndDescription(): void
+	{
+		$LNG = [];
+		require __DIR__ . '/../../language/en/PUBLIC.php';
+
+		$title = PublicSeo::documentTitle('index', 'Moon', $LNG);
+		$this->assertSame('Moon: Free Browser Space Strategy MMO, OGame-style', $title);
+		$this->assertLessThan(60, strlen($title));
+		$this->assertStringNotContainsString('Uni 1 frontier', $title);
+
+		$description = PublicSeo::metaDescription('index', 'Moon', $LNG);
+		$this->assertStringContainsString('OGame', $description);
+		$this->assertStringContainsString('MMO', $description);
+		$this->assertStringContainsStringIgnoringCase('no download', $description);
+		$this->assertStringContainsStringIgnoringCase('email signup, no wallet', $description);
+		$this->assertStringNotContainsString('Uni 1 frontier', $description);
+		$this->assertGreaterThanOrEqual(140, strlen($description));
+		$this->assertLessThanOrEqual(160, strlen($description));
 	}
 
 	public function testDocumentTitleInnerPageUsesSiteTitle(): void
