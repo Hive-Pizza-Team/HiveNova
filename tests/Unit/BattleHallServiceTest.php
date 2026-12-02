@@ -242,4 +242,122 @@ class BattleHallServiceTest extends TestCase
 		$fallback = (new BattleHallService($db))->listTopBattles(1, 100, '   ');
 		$this->assertSame(BattleHallService::MISSING_NAME, $fallback[2]['defender']);
 	}
+
+	/**
+	 * Hall row with attackers but zero role=2 TOPKB_USERS rows (#561 / #824).
+	 * joinSide must not leave the defender blank — reuse the missing-name label.
+	 */
+	public function testMissingDefenderRowsUsesMissingLabel(): void
+	{
+		$db = new class extends RecordingDatabase {
+			public function select($qry, array $params = array())
+			{
+				$this->selects[] = [$qry, $params];
+
+				if (str_contains($qry, 'FROM %%TOPKB%%')) {
+					return [
+						[
+							'rid'    => 'hall-row-5',
+							'units'  => 200347000,
+							'result' => 'r',
+							'time'   => 1700000500,
+						],
+					];
+				}
+
+				// Attackers present; no role=2 defender rows at all.
+				return [
+					['rid' => 'hall-row-5', 'role' => 1, 'uid' => 101, 'snapshot_name' => 'AttackerOne', 'live_name' => 'AttackerOne'],
+					['rid' => 'hall-row-5', 'role' => 1, 'uid' => 102, 'snapshot_name' => 'AttackerTwo', 'live_name' => 'AttackerTwo'],
+				];
+			}
+
+			public function quote($str)
+			{
+				return "'" . addslashes((string) $str) . "'";
+			}
+		};
+		$this->swapDatabaseInstance($db);
+
+		$out = (new BattleHallService($db))->listTopBattles(1, 100, '(deleted)');
+
+		$this->assertSame('AttackerOne & AttackerTwo', $out[0]['attacker']);
+		$this->assertSame('(deleted)', $out[0]['defender']);
+
+		$custom = (new BattleHallService($db))->listTopBattles(1, 100, 'gone');
+		$this->assertSame('gone', $custom[0]['defender']);
+	}
+
+	/**
+	 * Symmetric case: defenders present, zero role=1 attacker rows (#561 / #824).
+	 */
+	public function testMissingAttackerRowsUsesMissingLabel(): void
+	{
+		$db = new class extends RecordingDatabase {
+			public function select($qry, array $params = array())
+			{
+				$this->selects[] = [$qry, $params];
+
+				if (str_contains($qry, 'FROM %%TOPKB%%')) {
+					return [
+						[
+							'rid'    => 'no-attackers',
+							'units'  => 111,
+							'result' => 'a',
+							'time'   => 1700000600,
+						],
+					];
+				}
+
+				return [
+					['rid' => 'no-attackers', 'role' => 2, 'uid' => 201, 'snapshot_name' => 'DefenderOne', 'live_name' => 'DefenderOne'],
+					['rid' => 'no-attackers', 'role' => 2, 'uid' => 202, 'snapshot_name' => 'DefenderTwo', 'live_name' => null],
+				];
+			}
+
+			public function quote($str)
+			{
+				return "'" . addslashes((string) $str) . "'";
+			}
+		};
+		$this->swapDatabaseInstance($db);
+
+		$out = (new BattleHallService($db))->listTopBattles(1, 100, '(deleted)');
+
+		$this->assertSame('(deleted)', $out[0]['attacker']);
+		$this->assertSame('DefenderOne & DefenderTwo', $out[0]['defender']);
+	}
+
+	public function testFindByRidUsesMissingLabelWhenSideHasNoRows(): void
+	{
+		$db = new class extends RecordingDatabase {
+			public function selectSingle($qry, array $params = array(), $field = null)
+			{
+				return [
+					'rid' => 'solo-side',
+					'units' => 42,
+					'result' => 'a',
+					'time' => 1700000700,
+					'universe' => 1,
+				];
+			}
+
+			public function select($qry, array $params = array())
+			{
+				return [
+					['rid' => 'solo-side', 'role' => 1, 'uid' => 1, 'snapshot_name' => 'OnlyAttacker', 'live_name' => 'OnlyAttacker'],
+				];
+			}
+
+			public function quote($str)
+			{
+				return "'" . addslashes((string) $str) . "'";
+			}
+		};
+		$this->swapDatabaseInstance($db);
+
+		$row = (new BattleHallService($db))->findByRid('solo-side');
+		$this->assertSame('OnlyAttacker', $row['attacker']);
+		$this->assertSame(BattleHallService::MISSING_NAME, $row['defender']);
+	}
 }
