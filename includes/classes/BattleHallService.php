@@ -46,12 +46,16 @@ class BattleHallService
 			return [];
 		}
 
+		$missingLabel = $this->normalizeMissingLabel($missingLabel);
 		$namesByRid = $this->participantNames(array_column($top, 'rid'), $missingLabel);
 
 		$out = [];
 		foreach ($top as $row) {
 			$rid = (string) $row['rid'];
-			$sides = $namesByRid[$rid] ?? ['attacker' => '', 'defender' => ''];
+			$sides = $namesByRid[$rid] ?? [
+				'attacker' => $missingLabel,
+				'defender' => $missingLabel,
+			];
 			$out[] = [
 				'result'   => (string) $row['result'],
 				'time'     => (int) $row['time'],
@@ -89,8 +93,12 @@ class BattleHallService
 			return null;
 		}
 
-		$names = $this->participantNames([(string) $row['rid']]);
-		$sides = $names[(string) $row['rid']] ?? ['attacker' => '', 'defender' => ''];
+		$missingLabel = self::MISSING_NAME;
+		$names = $this->participantNames([(string) $row['rid']], $missingLabel);
+		$sides = $names[(string) $row['rid']] ?? [
+			'attacker' => $missingLabel,
+			'defender' => $missingLabel,
+		];
 
 		return [
 			'result'   => (string) $row['result'],
@@ -123,10 +131,7 @@ class BattleHallService
 			return [];
 		}
 
-		$missingLabel = trim($missingLabel);
-		if ($missingLabel === '') {
-			$missingLabel = self::MISSING_NAME;
-		}
+		$missingLabel = $this->normalizeMissingLabel($missingLabel);
 
 		$db = $this->db();
 		$quoted = [];
@@ -164,8 +169,8 @@ class BattleHallService
 		$out = [];
 		foreach ($rids as $rid) {
 			$out[$rid] = [
-				'attacker' => $this->joinSide($grouped[$rid][1] ?? []),
-				'defender' => $this->joinSide($grouped[$rid][2] ?? []),
+				'attacker' => $this->joinSide($grouped[$rid][1] ?? [], $missingLabel),
+				'defender' => $this->joinSide($grouped[$rid][2] ?? [], $missingLabel),
 			];
 		}
 
@@ -175,7 +180,7 @@ class BattleHallService
 	/**
 	 * @param list<array{uid: int, name: string}> $participants
 	 */
-	private function joinSide(array $participants): string
+	private function joinSide(array $participants, string $missingLabel): string
 	{
 		usort($participants, static fn (array $a, array $b): int => $a['uid'] <=> $b['uid']);
 		$names = [];
@@ -185,7 +190,21 @@ class BattleHallService
 			}
 		}
 
+		if ($names === []) {
+			return $missingLabel;
+		}
+
 		return implode(' & ', $names);
+	}
+
+	private function normalizeMissingLabel(string $missingLabel): string
+	{
+		$missingLabel = trim($missingLabel);
+		if ($missingLabel === '') {
+			return self::MISSING_NAME;
+		}
+
+		return $missingLabel;
 	}
 
 	private function resolveDisplayName(?string $snapshot, ?string $live, string $missingLabel): string
