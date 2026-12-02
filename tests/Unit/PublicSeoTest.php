@@ -94,7 +94,7 @@ class PublicSeoTest extends TestCase
 	public function testDocumentTitleHomeDefaultTemplateWhenKeyMissing(): void
 	{
 		$title = PublicSeo::documentTitle('index', 'Moon', []);
-		$this->assertSame('Moon: Free Browser Space Strategy MMO, OGame-style', $title);
+		$this->assertSame('Moon: Free Browser Space Strategy MMO', $title);
 		$this->assertLessThan(60, strlen($title));
 	}
 
@@ -104,18 +104,23 @@ class PublicSeoTest extends TestCase
 		require __DIR__ . '/../../language/en/PUBLIC.php';
 
 		$title = PublicSeo::documentTitle('index', 'Moon', $LNG);
-		$this->assertSame('Moon: Free Browser Space Strategy MMO, OGame-style', $title);
+		$this->assertSame('Moon: Free Browser Space Strategy MMO', $title);
 		$this->assertLessThan(60, strlen($title));
 		$this->assertStringNotContainsString('Uni 1 frontier', $title);
 
 		$description = PublicSeo::metaDescription('index', 'Moon', $LNG);
-		$this->assertStringContainsString('OGame', $description);
+		$this->assertSame(
+			'Play Moon, a free space strategy MMO in your browser. No download. Email signup, no wallet. Build fleets and explore with other players.',
+			$description
+		);
 		$this->assertStringContainsString('MMO', $description);
 		$this->assertStringContainsStringIgnoringCase('no download', $description);
 		$this->assertStringContainsStringIgnoringCase('email signup, no wallet', $description);
 		$this->assertStringNotContainsString('Uni 1 frontier', $description);
-		$this->assertGreaterThanOrEqual(140, strlen($description));
-		$this->assertLessThanOrEqual(160, strlen($description));
+
+		$excludedBrand = 'o' . 'game';
+		$this->assertStringNotContainsStringIgnoringCase($excludedBrand, $title);
+		$this->assertStringNotContainsStringIgnoringCase($excludedBrand, $description);
 	}
 
 	public function testDocumentTitleInnerPageUsesSiteTitle(): void

@@ -336,7 +336,7 @@ class PublicSeo
 		$key = self::PAGE_TITLE_KEYS[$page] ?? null;
 
 		if ($page === 'index' || $key === 'metaTitleHome') {
-			$template = isset($LNG['metaTitleHome']) ? (string) $LNG['metaTitleHome'] : '%s: Free Browser Space Strategy MMO, OGame-style';
+			$template = isset($LNG['metaTitleHome']) ? (string) $LNG['metaTitleHome'] : '%s: Free Browser Space Strategy MMO';
 			return sprintf($template, $gameName);
 		}
 
