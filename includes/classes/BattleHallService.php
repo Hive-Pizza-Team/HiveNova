@@ -7,7 +7,9 @@ namespace HiveNova\Core;
  *
  * Names come from the fight snapshot on TOPKB_USERS. A deleted account
  * (no USERS row) still shows that snapshot. Live USERS.username is only
- * the fallback when the snapshot is empty.
+ * the fallback when the snapshot is empty. A side with no TOPKB_USERS
+ * rows uses the names stored on the combat report, then the missing-player
+ * label.
  */
 class BattleHallService
 {
@@ -116,7 +118,8 @@ class BattleHallService
 	 *
 	 * Each TOPKB_USERS row is kept even when its uid is gone from USERS
 	 * (LEFT JOIN). Display order is snapshot username, then the live
-	 * username, then $missingLabel.
+	 * username, then $missingLabel. A side with no rows is filled from
+	 * the combat report's stored player names, then $missingLabel.
 	 *
 	 * @param list<mixed> $rids
 	 * @return array<string, array{attacker: string, defender: string}>
@@ -167,14 +170,113 @@ class BattleHallService
 		}
 
 		$out = [];
+		$blankRids = [];
 		foreach ($rids as $rid) {
+			$attackers = $grouped[$rid][1] ?? [];
+			$defenders = $grouped[$rid][2] ?? [];
 			$out[$rid] = [
-				'attacker' => $this->joinSide($grouped[$rid][1] ?? [], $missingLabel),
-				'defender' => $this->joinSide($grouped[$rid][2] ?? [], $missingLabel),
+				'attacker' => $attackers === [] ? '' : $this->joinSide($attackers, $missingLabel),
+				'defender' => $defenders === [] ? '' : $this->joinSide($defenders, $missingLabel),
+			];
+			if ($attackers === [] || $defenders === []) {
+				$blankRids[] = $rid;
+			}
+		}
+
+		if ($blankRids === []) {
+			return $out;
+		}
+
+		$fromReports = $this->reportSideNames($blankRids);
+		foreach ($blankRids as $rid) {
+			if ($out[$rid]['attacker'] === '') {
+				$recovered = $fromReports[$rid]['attacker'] ?? '';
+				$out[$rid]['attacker'] = $recovered !== '' ? $recovered : $missingLabel;
+			}
+			if ($out[$rid]['defender'] === '') {
+				$recovered = $fromReports[$rid]['defender'] ?? '';
+				$out[$rid]['defender'] = $recovered !== '' ? $recovered : $missingLabel;
+			}
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Names stored on the combat report for sides missing from TOPKB_USERS.
+	 *
+	 * @param list<string> $rids
+	 * @return array<string, array{attacker: string, defender: string}>
+	 */
+	private function reportSideNames(array $rids): array
+	{
+		$db = $this->db();
+		$quoted = [];
+		foreach ($rids as $rid) {
+			$quoted[] = $db->quote($rid);
+		}
+
+		$rows = $db->select(
+			'SELECT rid, attacker, defender, raport
+			FROM %%RW%%
+			WHERE rid IN (' . implode(',', $quoted) . ')'
+		);
+
+		$out = [];
+		foreach ($rows as $row) {
+			$rid = (string) ($row['rid'] ?? '');
+			if ($rid === '') {
+				continue;
+			}
+			$players = $this->reportPlayers($row['raport'] ?? null);
+			$out[$rid] = [
+				'attacker' => $this->namesFromPlayerMap($players, (string) ($row['attacker'] ?? '')),
+				'defender' => $this->namesFromPlayerMap($players, (string) ($row['defender'] ?? '')),
 			];
 		}
 
 		return $out;
+	}
+
+	/**
+	 * @return array<int|string, mixed>
+	 */
+	private function reportPlayers(mixed $raport): array
+	{
+		if (!is_string($raport) || $raport === '') {
+			return [];
+		}
+
+		$combat = safe_unserialize($raport);
+		if (!is_array($combat) || !isset($combat['players']) || !is_array($combat['players'])) {
+			return [];
+		}
+
+		return $combat['players'];
+	}
+
+	/**
+	 * @param array<int|string, mixed> $players
+	 */
+	private function namesFromPlayerMap(array $players, string $idList): string
+	{
+		$names = [];
+		foreach (explode(',', $idList) as $rawId) {
+			$id = (int) trim($rawId);
+			if ($id <= 0) {
+				continue;
+			}
+			$player = $players[$id] ?? $players[(string) $id] ?? null;
+			if (!is_array($player)) {
+				continue;
+			}
+			$name = trim((string) ($player['name'] ?? ''));
+			if ($name !== '') {
+				$names[] = $name;
+			}
+		}
+
+		return implode(' & ', $names);
 	}
 
 	/**
