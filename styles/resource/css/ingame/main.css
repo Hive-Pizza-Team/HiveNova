@@ -1798,25 +1798,28 @@ table.tablesorter thead tr .headerSortDown {
     display: none;
 }
 
-#buildlist .buildlist-more-toggle {
-    display: block;
-    width: 100%;
+.planeto .buildlist-more-toggle {
+    display: inline-block;
+    width: auto;
+    max-width: 100%;
     box-sizing: border-box;
-    margin: 0;
-    padding: 10px 12px;
+    margin: 4px 2px;
+    padding: 8px 12px;
     min-height: 44px;
-    border: 0;
-    border-bottom: 1px solid var(--color-border);
-    border-radius: 0;
+    vertical-align: middle;
+    white-space: normal;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
     background: var(--color-card-header-bg);
     color: var(--color-text);
     font-size: 13px;
+    line-height: 1.2;
     text-align: center;
     cursor: pointer;
 }
 
-#buildlist .buildlist-more-toggle[aria-expanded="true"] {
-    border-bottom-color: rgba(0, 210, 190, 0.45);
+.planeto .buildlist-more-toggle[aria-expanded="true"] {
+    border-color: rgba(0, 210, 190, 0.45);
 }
 
 @media screen and (max-width: 699px) {
