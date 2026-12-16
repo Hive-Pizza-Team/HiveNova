@@ -43,9 +43,6 @@
 				<span style="color:lime" data-time="{$List.endtime}" class="timer">{$List.display}</span>
 		</div>
 		</div>
-		{if $List@first && $Queue|count > 1}
-		<button type="button" class="buildlist-more-toggle" id="buildlistMoreToggle" aria-expanded="false" aria-controls="buildlist" data-label-more="{$LNG.bd_queue_more}" data-label-less="{$LNG.bd_queue_less}">{$LNG.bd_queue_more}</button>
-		{/if}
 	{/foreach}
 
 	{if $Queue|count > 1}
@@ -57,7 +54,7 @@
 </div>
 
 	<div>
-<div class="planeto"> <button type="button" id="btn1" class="btn btn--secondary btn--compact">{$LNG.bd_filter_mining}</button> | <button type="button" id="btn2" class="btn btn--secondary btn--compact">{$LNG.bd_filter_other}</button> | <button type="button" id="btn3" class="btn btn--secondary btn--compact selected">{$LNG.bd_filter_all}</button></div>		
+<div class="planeto"> <button type="button" id="btn1" class="btn btn--secondary btn--compact">{$LNG.bd_filter_mining}</button> | <button type="button" id="btn2" class="btn btn--secondary btn--compact">{$LNG.bd_filter_other}</button> | <button type="button" id="btn3" class="btn btn--secondary btn--compact selected">{$LNG.bd_filter_all}</button>{if $Queue|count > 1} | <button type="button" class="btn btn--secondary btn--compact buildlist-more-toggle" id="buildlistMoreToggle" aria-expanded="false" aria-controls="buildlist" data-label-more="{$LNG.bd_queue_more}" data-label-less="{$LNG.bd_queue_less}">{$LNG.bd_queue_more}</button>{/if}</div>		
 
 {foreach $BuildInfoList as $ID => $Element}
 {if ($ID == 1 || $ID == 2 || $ID == 3 || $ID == 4 || $ID == 12 || $ID == 22 || $ID == 23 || $ID == 24)}

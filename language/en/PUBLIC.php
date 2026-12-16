@@ -29,8 +29,8 @@ $LNG['siteTitleDisclamer']			= 'Contact Admin';
 $LNG['siteTitleLostPassword']		= 'Lost Password?';
 
 // Public SEO (EN is fallback for other languages)
-$LNG['metaTitleHome']				= '%s — Free browser space strategy — Uni 1 frontier';
-$LNG['metaDescriptionIndex']		= 'Free browser space strategy — Uni 1 frontier. No download. Build fleets in the browser. Uni 1 does not wipe — room to explore, neighbors welcome.';
+$LNG['metaTitleHome']				= '%s: Free Browser Space Strategy MMO';
+$LNG['metaDescriptionIndex']		= 'Play %s, a free space strategy MMO in your browser. No download. Email signup, no wallet. Build fleets and explore with other players.';
 $LNG['metaDescriptionRegister']		= 'Create your free %s account. Play in any browser — no download. Register with email or Hive Keychain.';
 $LNG['metaDescriptionRules']		= 'Official %s game rules: accounts, multi-accounting, bashing, bugs, and fair play.';
 $LNG['metaDescriptionScreens']		= 'Screenshots from %s — the free Hive space strategy browser game.';

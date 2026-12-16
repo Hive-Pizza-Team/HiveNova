@@ -31,6 +31,7 @@ Quick index for agents. Prefer the service/class column for logic; pages are HTT
 | Web Push (buildings / research / fleets / social) | `PushNotificationService`, `BuildingCompletePushService`, `ResearchCompletePushService`, `FleetReturnPushService`, `SocialMessagePushService` | Opt-in via Options + `sw.js`; VAPID in `includes/push.config.php` |
 | Cron tasks | `includes/classes/cronjob/*` | Register in `%%CRONJOBS%%` |
 | DB table name tokens | `includes/dbtables.php` | `%%USERS%%`, `%%PLANETS%%`, … |
+| DB backup (CLI) | `backup.php`, `SQLDumper` | Prefixed tables → `includes/backups/`; admin UI is `ShowDumpPage` |
 | Named mission / ship / resource IDs | `includes/constants.php` | See `docs/architecture.md` |
 
 ## Templates & client

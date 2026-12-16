@@ -4,32 +4,71 @@ var endtime		= 0;
 var interval	= 0;
 var buildname	= "";
 
-function toggleBuildlistExpanded(root, button) {
-	if (!root || !root.classList) {
+var BUILD_QUEUE_EXPANDED_KEY = 'hivenova.buildingsQueueExpanded';
+
+function queueExpandedStorage() {
+	try {
+		if (typeof localStorage === 'undefined' || !localStorage) {
+			return null;
+		}
+		return localStorage;
+	} catch (e) {
+		return null;
+	}
+}
+
+function readQueueExpanded(storage) {
+	if (!storage || typeof storage.getItem !== 'function') {
 		return false;
 	}
-	var expanded = root.classList.contains('is-expanded');
-	var next = !expanded;
-	root.classList.toggle('is-expanded', next);
+	try {
+		return storage.getItem(BUILD_QUEUE_EXPANDED_KEY) === '1';
+	} catch (e) {
+		return false;
+	}
+}
+
+function writeQueueExpanded(storage, expanded) {
+	if (!storage || typeof storage.setItem !== 'function') {
+		return;
+	}
+	try {
+		storage.setItem(BUILD_QUEUE_EXPANDED_KEY, expanded ? '1' : '0');
+	} catch (e) {}
+}
+
+function syncBuildlistToggle(root, button, expanded) {
+	root.classList.toggle('is-expanded', expanded);
 	if (button) {
 		if (button.setAttribute) {
-			button.setAttribute('aria-expanded', next ? 'true' : 'false');
+			button.setAttribute('aria-expanded', expanded ? 'true' : 'false');
 		}
 		var more = button.getAttribute ? button.getAttribute('data-label-more') : null;
 		var less = button.getAttribute ? button.getAttribute('data-label-less') : null;
 		if (more && less) {
-			button.textContent = next ? less : more;
+			button.textContent = expanded ? less : more;
 		}
 	}
-	return next;
+	return expanded;
 }
 
-function bindBuildlistMoreToggle(root, button) {
+function toggleBuildlistExpanded(root, button) {
+	if (!root || !root.classList) {
+		return false;
+	}
+	return syncBuildlistToggle(root, button, !root.classList.contains('is-expanded'));
+}
+
+function bindBuildlistMoreToggle(root, button, storage) {
 	if (!root || !button || typeof button.addEventListener !== 'function') {
 		return false;
 	}
+	var store = arguments.length >= 3 ? storage : queueExpandedStorage();
+	if (readQueueExpanded(store)) {
+		syncBuildlistToggle(root, button, true);
+	}
 	button.addEventListener('click', function () {
-		toggleBuildlistExpanded(root, button);
+		writeQueueExpanded(store, toggleBuildlistExpanded(root, button));
 	});
 	return true;
 }

@@ -283,7 +283,8 @@ describe('chrome-v1.2 mobile', () => {
 		assert.match(ingameEn, /bd_queue_less'\]\s*=\s*'Hide remaining queue'/);
 		assert.match(desktopCss, /#buildlist\.build-queue-slot \{[\s\S]*?min-height:\s*6\.75rem/);
 		assert.match(desktopCss, /#buildlist\.buildlist--collapsible:not\(\.is-expanded\) \.buildlist-item--queued/);
-		assert.match(desktopCss, /#buildlist \.buildlist-more-toggle \{[\s\S]*?min-height:\s*44px/);
+		assert.match(desktopCss, /\.planeto \.buildlist-more-toggle \{[\s\S]*?min-height:\s*44px/);
+		assert.match(buildingsTpl, /class="planeto"[\s\S]*id="buildlistMoreToggle"/);
 		assert.match(mobileCss, /#buildlist\.infos1 \{[\s\S]*?overflow:\s*visible/);
 		assert.match(mobileCss, /#buildlist\.infos1 \{[\s\S]*?max-height:\s*none/);
 		assert.match(buildingsTpl, /build-dismantle__table/);

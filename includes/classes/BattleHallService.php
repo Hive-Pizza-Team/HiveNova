@@ -7,7 +7,9 @@ namespace HiveNova\Core;
  *
  * Names come from the fight snapshot on TOPKB_USERS. A deleted account
  * (no USERS row) still shows that snapshot. Live USERS.username is only
- * the fallback when the snapshot is empty.
+ * the fallback when the snapshot is empty. A side with no TOPKB_USERS
+ * rows uses the names stored on the combat report, then the missing-player
+ * label.
  */
 class BattleHallService
 {
@@ -46,12 +48,16 @@ class BattleHallService
 			return [];
 		}
 
+		$missingLabel = $this->normalizeMissingLabel($missingLabel);
 		$namesByRid = $this->participantNames(array_column($top, 'rid'), $missingLabel);
 
 		$out = [];
 		foreach ($top as $row) {
 			$rid = (string) $row['rid'];
-			$sides = $namesByRid[$rid] ?? ['attacker' => '', 'defender' => ''];
+			$sides = $namesByRid[$rid] ?? [
+				'attacker' => $missingLabel,
+				'defender' => $missingLabel,
+			];
 			$out[] = [
 				'result'   => (string) $row['result'],
 				'time'     => (int) $row['time'],
@@ -89,8 +95,12 @@ class BattleHallService
 			return null;
 		}
 
-		$names = $this->participantNames([(string) $row['rid']]);
-		$sides = $names[(string) $row['rid']] ?? ['attacker' => '', 'defender' => ''];
+		$missingLabel = self::MISSING_NAME;
+		$names = $this->participantNames([(string) $row['rid']], $missingLabel);
+		$sides = $names[(string) $row['rid']] ?? [
+			'attacker' => $missingLabel,
+			'defender' => $missingLabel,
+		];
 
 		return [
 			'result'   => (string) $row['result'],
@@ -108,7 +118,8 @@ class BattleHallService
 	 *
 	 * Each TOPKB_USERS row is kept even when its uid is gone from USERS
 	 * (LEFT JOIN). Display order is snapshot username, then the live
-	 * username, then $missingLabel.
+	 * username, then $missingLabel. A side with no rows is filled from
+	 * the combat report's stored player names, then $missingLabel.
 	 *
 	 * @param list<mixed> $rids
 	 * @return array<string, array{attacker: string, defender: string}>
@@ -123,10 +134,7 @@ class BattleHallService
 			return [];
 		}
 
-		$missingLabel = trim($missingLabel);
-		if ($missingLabel === '') {
-			$missingLabel = self::MISSING_NAME;
-		}
+		$missingLabel = $this->normalizeMissingLabel($missingLabel);
 
 		$db = $this->db();
 		$quoted = [];
@@ -162,10 +170,68 @@ class BattleHallService
 		}
 
 		$out = [];
+		$blankRids = [];
 		foreach ($rids as $rid) {
+			$attackers = $grouped[$rid][1] ?? [];
+			$defenders = $grouped[$rid][2] ?? [];
 			$out[$rid] = [
-				'attacker' => $this->joinSide($grouped[$rid][1] ?? []),
-				'defender' => $this->joinSide($grouped[$rid][2] ?? []),
+				'attacker' => $attackers === [] ? '' : $this->joinSide($attackers, $missingLabel),
+				'defender' => $defenders === [] ? '' : $this->joinSide($defenders, $missingLabel),
+			];
+			if ($attackers === [] || $defenders === []) {
+				$blankRids[] = $rid;
+			}
+		}
+
+		if ($blankRids === []) {
+			return $out;
+		}
+
+		$fromReports = $this->reportSideNames($blankRids);
+		foreach ($blankRids as $rid) {
+			if ($out[$rid]['attacker'] === '') {
+				$recovered = $fromReports[$rid]['attacker'] ?? '';
+				$out[$rid]['attacker'] = $recovered !== '' ? $recovered : $missingLabel;
+			}
+			if ($out[$rid]['defender'] === '') {
+				$recovered = $fromReports[$rid]['defender'] ?? '';
+				$out[$rid]['defender'] = $recovered !== '' ? $recovered : $missingLabel;
+			}
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Names stored on the combat report for sides missing from TOPKB_USERS.
+	 *
+	 * @param list<string> $rids
+	 * @return array<string, array{attacker: string, defender: string}>
+	 */
+	private function reportSideNames(array $rids): array
+	{
+		$db = $this->db();
+		$quoted = [];
+		foreach ($rids as $rid) {
+			$quoted[] = $db->quote($rid);
+		}
+
+		$rows = $db->select(
+			'SELECT rid, attacker, defender, raport
+			FROM %%RW%%
+			WHERE rid IN (' . implode(',', $quoted) . ')'
+		);
+
+		$out = [];
+		foreach ($rows as $row) {
+			$rid = (string) ($row['rid'] ?? '');
+			if ($rid === '') {
+				continue;
+			}
+			$players = $this->reportPlayers($row['raport'] ?? null);
+			$out[$rid] = [
+				'attacker' => $this->namesFromPlayerMap($players, (string) ($row['attacker'] ?? '')),
+				'defender' => $this->namesFromPlayerMap($players, (string) ($row['defender'] ?? '')),
 			];
 		}
 
@@ -173,9 +239,50 @@ class BattleHallService
 	}
 
 	/**
+	 * @return array<int|string, mixed>
+	 */
+	private function reportPlayers(mixed $raport): array
+	{
+		if (!is_string($raport) || $raport === '') {
+			return [];
+		}
+
+		$combat = safe_unserialize($raport);
+		if (!is_array($combat) || !isset($combat['players']) || !is_array($combat['players'])) {
+			return [];
+		}
+
+		return $combat['players'];
+	}
+
+	/**
+	 * @param array<int|string, mixed> $players
+	 */
+	private function namesFromPlayerMap(array $players, string $idList): string
+	{
+		$names = [];
+		foreach (explode(',', $idList) as $rawId) {
+			$id = (int) trim($rawId);
+			if ($id <= 0) {
+				continue;
+			}
+			$player = $players[$id] ?? $players[(string) $id] ?? null;
+			if (!is_array($player)) {
+				continue;
+			}
+			$name = trim((string) ($player['name'] ?? ''));
+			if ($name !== '') {
+				$names[] = $name;
+			}
+		}
+
+		return implode(' & ', $names);
+	}
+
+	/**
 	 * @param list<array{uid: int, name: string}> $participants
 	 */
-	private function joinSide(array $participants): string
+	private function joinSide(array $participants, string $missingLabel): string
 	{
 		usort($participants, static fn (array $a, array $b): int => $a['uid'] <=> $b['uid']);
 		$names = [];
@@ -185,7 +292,21 @@ class BattleHallService
 			}
 		}
 
+		if ($names === []) {
+			return $missingLabel;
+		}
+
 		return implode(' & ', $names);
+	}
+
+	private function normalizeMissingLabel(string $missingLabel): string
+	{
+		$missingLabel = trim($missingLabel);
+		if ($missingLabel === '') {
+			return self::MISSING_NAME;
+		}
+
+		return $missingLabel;
 	}
 
 	private function resolveDisplayName(?string $snapshot, ?string $live, string $missingLabel): string

@@ -63,13 +63,54 @@ describe('HiveNovaBuildlist queue toggle', () => {
 		assert.equal(root.classList.contains('is-expanded'), true);
 	});
 
-	it('keeps the Buildings queue toggle next to the active row', () => {
+	it('places the Buildings queue toggle beside the filters and remembers it', () => {
 		const src = fs.readFileSync(
 			path.join(__dirname, '../../scripts/game/buildlist.js'),
 			'utf8'
 		);
+		const tpl = fs.readFileSync(
+			path.join(__dirname, '../../styles/templates/game/page.buildings.default.tpl'),
+			'utf8'
+		);
 		assert.match(src, /bindBuildlistMoreToggle/);
 		assert.match(src, /buildlistMoreToggle/);
+		assert.match(src, /hivenova\.buildingsQueueExpanded/);
 		assert.doesNotMatch(src, /overflow:\s*auto/);
+		const queueBlock = tpl.slice(tpl.indexOf('id="buildlist"'), tpl.indexOf('class="planeto"'));
+		assert.equal(queueBlock.includes('buildlistMoreToggle'), false);
+		assert.match(tpl.slice(tpl.indexOf('class="planeto"')), /id="btn1"[\s\S]*id="btn3"[\s\S]*id="buildlistMoreToggle"/);
+	});
+
+	it('restores a saved expanded queue and remembers the next click', () => {
+		const stored = { 'hivenova.buildingsQueueExpanded': '1' };
+		const storage = {
+			getItem(key) { return Object.prototype.hasOwnProperty.call(stored, key) ? stored[key] : null; },
+			setItem(key, value) { stored[key] = String(value); }
+		};
+		const listeners = {};
+		const root = { classList: createClassList(['buildlist--collapsible']) };
+		const button = {
+			attrs: {
+				'aria-expanded': 'false',
+				'data-label-more': 'Show remaining queue',
+				'data-label-less': 'Hide remaining queue'
+			},
+			textContent: 'Show remaining queue',
+			getAttribute(name) { return this.attrs[name] || null; },
+			setAttribute(name, value) { this.attrs[name] = String(value); },
+			addEventListener(type, fn) { listeners[type] = fn; }
+		};
+
+		assert.equal(buildlist.bindMoreToggle(root, button, storage), true);
+		assert.equal(root.classList.contains('is-expanded'), true);
+		assert.equal(button.textContent, 'Hide remaining queue');
+
+		listeners.click();
+		assert.equal(root.classList.contains('is-expanded'), false);
+		assert.equal(stored['hivenova.buildingsQueueExpanded'], '0');
+
+		listeners.click();
+		assert.equal(root.classList.contains('is-expanded'), true);
+		assert.equal(stored['hivenova.buildingsQueueExpanded'], '1');
 	});
 });
