@@ -13,7 +13,7 @@
 
 ![MOON_Discord_Event_Banner](https://github.com/user-attachments/assets/96607107-b195-4164-9537-241430acc86e)
 
-Play the game at https://moon.hive.pizza
+Play the game at https://moonsiege.com/?ref=1&src=github
 
 ---
 
