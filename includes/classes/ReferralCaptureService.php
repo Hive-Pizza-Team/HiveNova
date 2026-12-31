@@ -415,6 +415,77 @@ class ReferralCaptureService
 	}
 
 	/**
+	 * Public signup CTA that keeps a visitor's captured referral and source.
+	 * Query/cookie priority matches capture; missing values fall back to the page defaults.
+	 *
+	 * @param array<string, mixed> $request
+	 * @param array<string, mixed> $cookies
+	 */
+	public static function visitorSignupCtaUrl(
+		array $request,
+		array $cookies,
+		string $defaultSrc = 'battlehall',
+		int $defaultRef = PublicSeo::SIGNUP_REF,
+	): string {
+		$ref = self::publicCodeFrom($request, $cookies);
+		if ($ref <= 0) {
+			$ref = $defaultRef;
+		}
+
+		$src = self::sourceFrom($request, $cookies);
+		if ($src === null) {
+			$src = $defaultSrc;
+		}
+
+		return PublicSeo::signupCtaUrl($src, $ref);
+	}
+
+	/**
+	 * Sanitized visitor tracking to carry across public hosts.
+	 *
+	 * @param array<string, mixed> $request
+	 * @param array<string, mixed> $cookies
+	 * @return array<string, int|string>
+	 */
+	public static function visitorTrackingQuery(array $request, array $cookies): array
+	{
+		$query = [];
+		$ref = self::publicCodeFrom($request, $cookies);
+		if ($ref > 0) {
+			$query['ref'] = $ref;
+		}
+		$src = self::sourceFrom($request, $cookies);
+		if ($src !== null) {
+			$query['src'] = $src;
+		}
+
+		return $query;
+	}
+
+	/**
+	 * Append sanitized visitor ref/src onto a public navigation URL.
+	 * Leaves the URL unchanged when the visitor has no tracking.
+	 *
+	 * @param array<string, mixed> $request
+	 * @param array<string, mixed> $cookies
+	 */
+	public static function urlWithVisitorTracking(string $url, array $request, array $cookies): string
+	{
+		if ($url === '') {
+			return $url;
+		}
+
+		$query = self::visitorTrackingQuery($request, $cookies);
+		if ($query === []) {
+			return $url;
+		}
+
+		$separator = str_contains($url, '?') ? '&' : '?';
+
+		return $url.$separator.http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+	}
+
+	/**
 	 * Per-universe register-form state for a public code.
 	 *
 	 * Active universes keep the resolved user id. Inactive universes keep the

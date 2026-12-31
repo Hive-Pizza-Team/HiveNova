@@ -877,6 +877,14 @@ class ReferralCaptureServiceTest extends TestCase
 		$this->assertSame('', ReferralCaptureService::settingsShareUrl(1, 0));
 	}
 
+	public function testVisitorSignupCtaUrlPreservesQueryRefOverDefault(): void
+	{
+		$this->assertSame(
+			'https://moonsiege.com/?ref=3&src=x',
+			ReferralCaptureService::visitorSignupCtaUrl(['ref' => 3, 'src' => 'x'], [], 'battlehall')
+		);
+	}
+
 	public function testRequestBagTreatsArrayParamsAsEmpty(): void
 	{
 		$savedGet = $_GET;

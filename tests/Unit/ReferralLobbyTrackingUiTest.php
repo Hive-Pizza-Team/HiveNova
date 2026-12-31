@@ -74,4 +74,12 @@ class ReferralLobbyTrackingUiTest extends TestCase
 		$this->assertStringContainsString('{$referralLink|escape:\'html\'}', $tpl);
 		$this->assertStringNotContainsString('index.php?ref={$userid}', $tpl);
 	}
+
+	public function testReferralStatsDashboardUsesCanonicalShareUrl(): void
+	{
+		$src = file_get_contents(__DIR__ . '/../../includes/classes/ReferralStatsService.php');
+		$this->assertIsString($src);
+		$this->assertStringContainsString('ReferralCaptureService::settingsShareUrl', $src);
+		$this->assertStringNotContainsString("index.php?ref=", $src);
+	}
 }

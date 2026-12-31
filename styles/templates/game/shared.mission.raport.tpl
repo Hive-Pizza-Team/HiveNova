@@ -1,6 +1,9 @@
 {block name="title" prepend}{$pageTitle}{/block}
 {block name="content"}
 <div class="battle-report">
+{if $showGuestPlayMoon|default:false}
+<p class="battle-report__play-moon"><a href="{$guestPlayMoonHref|escape:'html'}">{$LNG.battleHallCtaButton|default:'Play Moon'}</a></p>
+{/if}
 {if $canShareToHive}
 <div class="battle-report__share">
 	<button type="button" class="battle-report__share-btn" id="battleShareOpen">{$LNG.battle_share_button}</button>

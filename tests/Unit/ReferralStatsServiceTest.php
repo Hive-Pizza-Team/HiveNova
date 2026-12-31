@@ -115,7 +115,7 @@ class ReferralStatsServiceTest extends TestCase
 			'pending_bonus'     => 1,
 			'bonus_paid'        => 1,
 			'qualified_count'   => 1,
-			'referral_link'     => 'index.php?ref=10',
+			'referral_link'     => 'https://moonsiege.com/?ref=10&src=referral',
 		], $rows[0]);
 	}
 

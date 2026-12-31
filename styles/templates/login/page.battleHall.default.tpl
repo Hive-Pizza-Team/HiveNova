@@ -3,7 +3,7 @@
 <section class="public-battle public-battle--hall">
 	<p class="public-battle-hook">{$LNG.battleHallCtaHook|default:'Frontier fights. Room to explore. Space to claim.'}</p>
 	<div class="public-battle-actions">
-		<a class="public-battle-btn public-battle-btn--primary" href="{$ctaHref}">{$LNG.battleHallCtaButton|default:'Play Moon free'}</a>
+		<a class="public-battle-btn public-battle-btn--primary" href="{$ctaHref|escape:'html'}">{$LNG.battleHallCtaButton|default:'Play Moon free'}</a>
 	</div>
 </section>
 {if $isMultiUniverse}<p>
@@ -20,7 +20,7 @@
 <tr>
 	<td>{$hallRow@iteration}</td>
 	<td>
-	<a class="public-battle-rowlink" href="{$hallRow.reportUrl}">
+	<a class="public-battle-rowlink" href="{$hallRow.reportUrl|escape:'html'}">
 	{if $hallRow.result == "a"}
 	<span class="public-battle-side public-battle-side--win">{$hallRow.attacker}</span><span class="public-battle-vs-sep"> VS </span><span class="public-battle-side public-battle-side--lose">{$hallRow.defender}</span>
 	{elseif $hallRow.result == "r"}
