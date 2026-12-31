@@ -7,6 +7,8 @@ use HiveNova\Core\BattleShareComposer;
 use HiveNova\Core\Config;
 use HiveNova\Core\Database;
 use HiveNova\Core\HTTP;
+use HiveNova\Core\PublicSeo;
+use HiveNova\Core\ReferralCaptureService;
 use HiveNova\Mission\CombatReportChrome;
 
 /**
@@ -33,6 +35,16 @@ class ShowRaportPage extends AbstractGamePage
 	function __construct() 
 	{
 		parent::__construct();
+		$request = ReferralCaptureService::requestBag();
+		if (!ReferralCaptureService::hasIncomingTrackingParameters($request)) {
+			return;
+		}
+
+		(new ReferralCaptureService())->capturePublicReportIfNeeded(
+			Database::get(),
+			$request,
+			$_COOKIE
+		);
 	}
 	
 	private function resolveParticipantNames(array $combatReport, string $idList): string
@@ -68,6 +80,36 @@ class ShowRaportPage extends AbstractGamePage
 		}
 
 		return $showMenus;
+	}
+
+	/**
+	 * Guest-only signup CTA for shared combat reports.
+	 *
+	 * @return array{showGuestPlayMoon: bool, guestPlayMoonHref: string}
+	 */
+	private function guestPlayMoonAssignVars(mixed $user): array
+	{
+		global $LNG;
+
+		$isGuest = !CombatReportChrome::showGameMenus(is_array($user) ? $user : []);
+		if (!$isGuest) {
+			return [
+				'showGuestPlayMoon'  => false,
+				'guestPlayMoonHref'  => '',
+			];
+		}
+
+		$LNG->includeData(['PUBLIC']);
+
+		return [
+			'showGuestPlayMoon'  => true,
+			'guestPlayMoonHref'  => ReferralCaptureService::visitorSignupCtaUrl(
+				ReferralCaptureService::requestBag(),
+				$_COOKIE,
+				'battlereport',
+				PublicSeo::SIGNUP_REF
+			),
+		];
 	}
 
 	/**
@@ -251,7 +293,7 @@ class ShowRaportPage extends AbstractGamePage
 			$formattedTime,
 			$rawTime,
 			'battlehall'
-		));
+		) + $this->guestPlayMoonAssignVars($USER));
 		
 		$this->display('shared.mission.raport.tpl');
 	}
@@ -316,7 +358,7 @@ class ShowRaportPage extends AbstractGamePage
 			$defenderName,
 			$formattedTime,
 			$rawTime
-		));
+		) + $this->guestPlayMoonAssignVars($USER));
 		
 		$this->display('shared.mission.raport.tpl');
 	}

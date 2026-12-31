@@ -5,6 +5,7 @@ namespace HiveNova\Page\Login;
 use HiveNova\Core\BattleHallService;
 use HiveNova\Core\Config;
 use HiveNova\Core\PublicSeo;
+use HiveNova\Core\ReferralCaptureService;
 use HiveNova\Core\Universe;
 
 /**
@@ -29,6 +30,8 @@ class ShowBattleHallPage extends AbstractLoginPage
 		$gameName = (string) Config::get()->game_name;
 		$seoBase = PublicSeo::canonicalBasePath();
 		$lang = $LNG->getLanguage();
+		$request = ReferralCaptureService::requestBag();
+		$cookies = $_COOKIE;
 
 		$missingName = (string) ($LNG['tkb_deleted_player'] ?? BattleHallService::MISSING_NAME);
 		$hallRaw = (new BattleHallService())->listTopBattles($universe, 100, $missingName);
@@ -42,7 +45,11 @@ class ShowBattleHallPage extends AbstractLoginPage
 				'rid'       => $hallRow['rid'],
 				'attacker'  => $hallRow['attacker'],
 				'defender'  => $hallRow['defender'],
-				'reportUrl' => PublicSeo::battleReportUrl($seoBase, (string) $hallRow['rid'], $lang),
+				'reportUrl' => ReferralCaptureService::urlWithVisitorTracking(
+					PublicSeo::battleReportUrl($seoBase, (string) $hallRow['rid'], $lang),
+					$request,
+					$cookies
+				),
 			];
 		}
 
@@ -55,7 +62,7 @@ class ShowBattleHallPage extends AbstractLoginPage
 		$this->assign([
 			'universeSelect' => $this->getUniverseSelector(),
 			'hallList'       => $hallList,
-			'ctaHref'        => PublicSeo::signupCtaUrl('battlehall'),
+			'ctaHref'        => ReferralCaptureService::visitorSignupCtaUrl($request, $cookies, 'battlehall'),
 		]);
 		$this->display('page.battleHall.default.tpl');
 	}

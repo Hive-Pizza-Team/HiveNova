@@ -31,6 +31,10 @@ $mode 		= \HiveNova\Core\HTTP::_GP('mode', 'show');
 $page		= str_replace(array('_', '\\', '/', '.', "\0"), '', $page);
 $aliasTarget	= \HiveNova\Core\PublicSeo::loginAliasRedirectTarget($page, \HiveNova\Core\HTTP::_GP('lang', ''));
 if ($aliasTarget !== null) {
+	$aliasTarget	= \HiveNova\Core\ReferralCaptureService::relativeLoginUrlWithIncomingTracking(
+		$aliasTarget,
+		\HiveNova\Core\ReferralCaptureService::requestBag()
+	);
 	header('Location: '.$aliasTarget, true, 301);
 	exit;
 }

@@ -108,7 +108,7 @@ class ReferralStatsService
 				'pending_bonus'     => (int) $row['pending_bonus'],
 				'bonus_paid'        => (int) $row['bonus_paid'],
 				'qualified_count'   => (int) $row['qualified_count'],
-				'referral_link'     => 'index.php?ref=' . (int) $row['referrer_id'],
+				'referral_link'     => ReferralCaptureService::settingsShareUrl(1, (int) $row['referrer_id']),
 			];
 		}
 

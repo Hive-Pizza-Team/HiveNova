@@ -176,6 +176,7 @@ class BattleShareComposer
 		if ($refActive && $userId > 0) {
 			$params['ref'] = (string) $userId;
 		}
+		$params['src'] = 'battlereport';
 
 		return rtrim($baseUrl, '/') . '/game.php?' . http_build_query($params);
 	}

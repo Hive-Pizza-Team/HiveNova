@@ -3,7 +3,7 @@
 {if !$reportFound}
 <div class="public-battle public-battle--missing">
 	<p class="public-battle-note">{$LNG.sys_raport_not_found|default:'Battle report not found.'}</p>
-	<p class="public-battle-back"><a href="{$hallHref|default:'index.php?page=battleHall'}">{$LNG.siteTitleBattleHall|default:'Battle Hall'}</a></p>
+	<p class="public-battle-back"><a href="{$hallHref|default:'index.php?page=battleHall'|escape:'html'}">{$LNG.siteTitleBattleHall|default:'Battle Hall'}</a></p>
 </div>
 {else}
 <article class="public-battle">
@@ -20,9 +20,9 @@
 	{/if}
 	<p class="public-battle-hook">{$LNG.battleHallCtaHook|default:'Frontier fights. Room to explore. Space to claim.'}</p>
 	<div class="public-battle-actions">
-		<a class="public-battle-btn public-battle-btn--primary" href="{$ctaHref}">{$LNG.battleHallCtaButton|default:'Play Moon free'}</a>
+		<a class="public-battle-btn public-battle-btn--primary" href="{$ctaHref|escape:'html'}">{$LNG.battleHallCtaButton|default:'Play Moon free'}</a>
 	</div>
-	<p class="public-battle-back"><a href="{$hallHref}">{$LNG.siteTitleBattleHall|default:'Battle Hall'}</a></p>
+	<p class="public-battle-back"><a href="{$hallHref|escape:'html'}">{$LNG.siteTitleBattleHall|default:'Battle Hall'}</a></p>
 </article>
 {/if}
 {/block}

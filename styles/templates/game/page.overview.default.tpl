@@ -172,7 +172,7 @@ $("#tn3").hide();
 {if $ref_active}
 <div class="infos overview-recruits">
 	<div class="planeto">{$LNG.ov_reflink}</div>
-	<input id="referral" type="text" value="{$path}index.php?ref={$userid}" readonly="readonly" style="width:100%;max-width:450px;">
+	<input id="referral" type="text" value="{$referralLink|escape}" readonly="readonly" style="width:100%;max-width:450px;">
 	{foreach $RefLinks as $RefID => $RefLink}
 	<div><a href="#" onclick="return Dialog.Playercard({$RefID});">{$RefLink.username|escape}</a> — {$RefLink.points|default:0|shortly_number} / {$ref_minpoints|default:0|shortly_number}</div>
 	{foreachelse}

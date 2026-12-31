@@ -7,6 +7,7 @@ use HiveNova\Core\HTTP;
 use HiveNova\Core\Language;
 use HiveNova\Core\PublicBattleReportService;
 use HiveNova\Core\PublicSeo;
+use HiveNova\Core\ReferralCaptureService;
 
 /**
  * Public (login) battle report — indexable share/CTA surface for Battle Hall (#645).
@@ -30,12 +31,21 @@ class ShowBattlePage extends AbstractLoginPage
 		$seoBase = PublicSeo::canonicalBasePath();
 		$lang = $LNG->getLanguage();
 
+		$request = ReferralCaptureService::requestBag();
+		$cookies = $_COOKIE;
+		$ctaHref = ReferralCaptureService::visitorSignupCtaUrl($request, $cookies, 'battlereport');
+		$hallHref = ReferralCaptureService::urlWithVisitorTracking(
+			PublicSeo::canonicalUrl($seoBase, 'battleHall', $lang),
+			$request,
+			$cookies
+		);
+
 		if ($payload === null) {
 			$this->seoAllowIndex = false;
 			$this->assign([
 				'reportFound' => false,
-				'ctaHref'     => PublicSeo::signupCtaUrl('battlereport'),
-				'hallHref'    => PublicSeo::canonicalUrl($seoBase, 'battleHall', $lang),
+				'ctaHref'     => $ctaHref,
+				'hallHref'    => $hallHref,
 			]);
 			$this->display('page.battle.default.tpl');
 			return;
@@ -83,8 +93,8 @@ class ShowBattlePage extends AbstractLoginPage
 			'defender'     => $defender,
 			'unitsCompact' => $unitsCompact,
 			'battleTime'   => $when,
-			'ctaHref'      => PublicSeo::signupCtaUrl('battlereport'),
-			'hallHref'     => PublicSeo::canonicalUrl($seoBase, 'battleHall', $lang),
+			'ctaHref'      => $ctaHref,
+			'hallHref'     => $hallHref,
 		]);
 		$this->display('page.battle.default.tpl');
 	}

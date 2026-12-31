@@ -4,6 +4,7 @@ namespace HiveNova\Page\Login;
 
 use HiveNova\Core\AssetRevision;
 use HiveNova\Core\Config;
+use HiveNova\Core\Database;
 use HiveNova\Core\HTTP;
 use HiveNova\Core\Language;
 use HiveNova\Core\LoginLanguageResolver;
@@ -59,6 +60,26 @@ abstract class AbstractLoginPage
 		} else {
 			$this->setWindow('ajax');
 		}
+
+		$this->captureIncomingLobbyTracking();
+	}
+
+	/**
+	 * Capture ref/src on secondary lobby pages. Index and register already run capture.
+	 */
+	private function captureIncomingLobbyTracking(): void
+	{
+		$rawPage = $_POST['page'] ?? $_GET['page'] ?? 'index';
+		$page = is_string($rawPage) ? $rawPage : 'index';
+		$page = str_replace(array('_', '\\', '/', '.', "\0"), '', $page);
+		$request = ReferralCaptureService::requestBag();
+		if (ReferralCaptureService::lobbyPageOwnsCapture($page)
+			|| !ReferralCaptureService::hasIncomingTrackingParameters($request)
+		) {
+			return;
+		}
+
+		(new ReferralCaptureService())->capture(Database::get(), $request, $_COOKIE);
 	}
 
 	protected function getUniverseSelector()
@@ -254,6 +275,21 @@ abstract class AbstractLoginPage
 				$seoVars[$key] = $value;
 			}
 		}
+
+		$footerLinks = PublicSeo::footerLinks($basePath, $lang, $LNG);
+		foreach ($footerLinks as $i => $footerLink) {
+			$url = (string) ($footerLink['url'] ?? '');
+			if (!str_contains($url, 'page=register')) {
+				continue;
+			}
+			$footerLinks[$i]['url'] = (new ReferralCaptureService())->footerRegisterUrl(
+				$url,
+				ReferralCaptureService::requestBag(),
+				$_COOKIE,
+				$basePath
+			);
+			break;
+		}
 		
 		$this->assign(array(
             'lang'    			=> $lang,
@@ -274,7 +310,7 @@ abstract class AbstractLoginPage
 			'ogImageHeight'		=> $seoVars['ogImageHeight'],
 			'twitterSite'		=> PublicSeo::TWITTER_SITE,
 			'seoPage'			=> $seoPage,
-			'footerLinks'		=> PublicSeo::footerLinks($basePath, $lang, $LNG),
+			'footerLinks'		=> $footerLinks,
 			'jsonLd'			=> $seoVars['jsonLd'],
 		));
 

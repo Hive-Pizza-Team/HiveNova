@@ -10,8 +10,12 @@ class ReferralSettingsUiTest extends TestCase
 	public function test_settings_share_url_when_referrals_enabled(): void
 	{
 		$this->assertSame(
-			'https://moon.hive.pizza/uni1/index.php?ref=68',
+			'https://moonsiege.com/?ref=68&src=referral',
 			ReferralCaptureService::settingsShareUrl(1, 68, 'https://moon.hive.pizza/uni1/')
+		);
+		$this->assertSame(
+			'https://moonsiege.com/?ref=99&src=referral',
+			ReferralCaptureService::settingsShareUrl(1, 99, 'https://moon.hive.pizza/')
 		);
 	}
 
@@ -43,7 +47,7 @@ class ReferralSettingsUiTest extends TestCase
 		$this->assertIsString($tpl);
 		$this->assertStringContainsString('{if $ref_active}', $tpl);
 		$this->assertStringContainsString('{$LNG.ov_reflink}', $tpl);
-		$this->assertStringContainsString('index.php?ref={$userid}', $tpl);
+		$this->assertStringContainsString('{$referralLink|escape}', $tpl);
 		$this->assertStringContainsString('{$LNG.ov_noreflink}', $tpl);
 	}
 
