@@ -4,6 +4,7 @@ namespace HiveNova\Page\Login;
 
 use HiveNova\Core\HTTP;
 use HiveNova\Core\PublicSeo;
+use HiveNova\Core\ReferralCaptureService;
 
 /**
  * Correct-spelling alias for the 2Moons `disclamer` login route.
@@ -23,6 +24,10 @@ class ShowDisclaimerPage extends AbstractLoginPage
 	{
 		$lang = HTTP::_GP('lang', '');
 		$location = PublicSeo::aliasRedirectLocation('disclamer', $lang);
+		$location = ReferralCaptureService::relativeLoginUrlWithIncomingTracking(
+			$location,
+			ReferralCaptureService::requestBag()
+		);
 		header('Location: '.$location, true, 301);
 		exit;
 	}

@@ -7,6 +7,7 @@ use HiveNova\Core\BattleShareComposer;
 use HiveNova\Core\Config;
 use HiveNova\Core\Database;
 use HiveNova\Core\HTTP;
+use HiveNova\Core\ReferralCaptureService;
 use HiveNova\Mission\CombatReportChrome;
 
 /**
@@ -33,6 +34,16 @@ class ShowRaportPage extends AbstractGamePage
 	function __construct() 
 	{
 		parent::__construct();
+		$request = ReferralCaptureService::requestBag();
+		if (!ReferralCaptureService::hasIncomingTrackingParameters($request)) {
+			return;
+		}
+
+		(new ReferralCaptureService())->capturePublicReportIfNeeded(
+			Database::get(),
+			$request,
+			$_COOKIE
+		);
 	}
 	
 	private function resolveParticipantNames(array $combatReport, string $idList): string

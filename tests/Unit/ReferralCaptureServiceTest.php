@@ -868,6 +868,271 @@ class ReferralCaptureServiceTest extends TestCase
 		$this->assertSame([], $this->cookiesWritten);
 	}
 
+	public function testSettingsShareUrlUsesCanonicalBaseAndPlayerId(): void
+	{
+		$this->assertSame(
+			'https://moonsiege.com/?ref=68&src=referral',
+			ReferralCaptureService::settingsShareUrl(1, 68, 'https://moon.hive.pizza/')
+		);
+		$this->assertSame('', ReferralCaptureService::settingsShareUrl(1, 0));
+	}
+
+	public function testRequestBagTreatsArrayParamsAsEmpty(): void
+	{
+		$savedGet = $_GET;
+		$savedPost = $_POST;
+		try {
+			$_GET = [
+				'ref' => ['1'],
+				'src' => ['x'],
+				'referralID' => ['9'],
+				'utm_source' => ['peakd'],
+			];
+			$_POST = [];
+			$bag = ReferralCaptureService::requestBag();
+			$this->assertSame(0, $bag['ref']);
+			$this->assertSame(0, $bag['referralID']);
+			$this->assertSame('', $bag['src']);
+			$this->assertSame('', $bag['utm_source']);
+			$this->assertFalse(ReferralCaptureService::hasIncomingTrackingParameters($bag));
+		} finally {
+			$_GET = $savedGet;
+			$_POST = $savedPost;
+		}
+	}
+
+	public function testSecondaryLobbyPageCapturesIncomingRefAndSrc(): void
+	{
+		$db = $this->createMock(DatabaseInterface::class);
+		$db->expects($this->once())
+			->method('selectSingle')
+			->willReturn(['id' => 1, 'username' => 'Alpha', 'universe' => 1]);
+
+		$captured = $this->service([1 => true])->captureLobbyPageIfNeeded(
+			$db,
+			'battleHall',
+			['ref' => 1, 'src' => 'x'],
+			[]
+		);
+
+		$this->assertTrue($captured);
+		$this->assertCount(3, $this->cookiesWritten);
+		$this->assertSame(ReferralCaptureService::COOKIE_SRC, $this->cookiesWritten[0]['name']);
+		$this->assertSame('x', $this->cookiesWritten[0]['value']);
+		$this->assertSame(ReferralCaptureService::COOKIE_REF, $this->cookiesWritten[1]['name']);
+		$this->assertSame('1', $this->cookiesWritten[1]['value']);
+	}
+
+	public function testSecondaryLobbyPageSkipsIndexRegisterAndOrdinaryViews(): void
+	{
+		$db = $this->createMock(DatabaseInterface::class);
+		$db->expects($this->never())->method('selectSingle');
+		$service = $this->service([1 => true]);
+
+		$this->assertFalse($service->captureLobbyPageIfNeeded($db, 'index', ['ref' => 1, 'src' => 'x'], []));
+		$this->assertFalse($service->captureLobbyPageIfNeeded($db, 'register', ['ref' => 1], []));
+		$this->assertFalse($service->captureLobbyPageIfNeeded($db, 'battleHall', [], [ReferralCaptureService::COOKIE_REF => '9']));
+		$this->assertFalse($service->captureLobbyPageIfNeeded($db, 'rules', ['page' => 'rules'], []));
+		$this->assertSame([], $this->cookiesWritten);
+	}
+
+	public function testSecondaryCapturePreservesCookieWhenOnlyReferralIdArrives(): void
+	{
+		$db = $this->createMock(DatabaseInterface::class);
+		$db->expects($this->once())
+			->method('selectSingle')
+			->with(
+				$this->stringContains('WHERE id = :referralID'),
+				[':referralID' => 99]
+			)
+			->willReturn(['id' => 99, 'username' => 'Cookie', 'universe' => 1]);
+
+		$captured = $this->service([1 => true])->captureLobbyPageIfNeeded(
+			$db,
+			'battle',
+			['referralID' => 3, 'src' => 'battlereport'],
+			[ReferralCaptureService::COOKIE_REF => '99']
+		);
+
+		$this->assertTrue($captured);
+		$refCookie = null;
+		foreach ($this->cookiesWritten as $cookie) {
+			if ($cookie['name'] === ReferralCaptureService::COOKIE_REF) {
+				$refCookie = $cookie;
+			}
+		}
+		$this->assertNotNull($refCookie);
+		$this->assertSame('99', $refCookie['value']);
+	}
+
+	public function testPublicReportCaptureRunsOnlyForIncomingTracking(): void
+	{
+		$db = $this->createMock(DatabaseInterface::class);
+		$db->expects($this->once())
+			->method('selectSingle')
+			->willReturn(['id' => 42, 'username' => 'Sharer', 'universe' => 2]);
+
+		$service = $this->service([2 => true]);
+		$this->assertFalse($service->capturePublicReportIfNeeded($db, [], []));
+		$this->assertSame([], $this->cookiesWritten);
+
+		$this->assertTrue($service->capturePublicReportIfNeeded(
+			$db,
+			['ref' => 42, 'src' => 'battlereport'],
+			[]
+		));
+		$this->assertSame('battlereport', $this->cookiesWritten[0]['value']);
+		$this->assertSame('42', $this->cookiesWritten[1]['value']);
+	}
+
+	public function testFooterRegisterUrlKeepsPlainLinkWithoutTracking(): void
+	{
+		$plain = 'https://moon.hive.pizza/index.php?page=register&lang=de';
+		$this->assertSame(
+			$plain,
+			$this->service()->footerRegisterUrl($plain, [], [], 'https://moon.hive.pizza/')
+		);
+	}
+
+	public function testFooterRegisterUrlPreservesLangFromPlainUrlWhenTracked(): void
+	{
+		$service = $this->service();
+		$plainDe = 'https://moon.hive.pizza/index.php?page=register&lang=de';
+
+		$this->assertSame(
+			$plainDe,
+			$service->footerRegisterUrl($plainDe, [], [], 'https://moon.hive.pizza/')
+		);
+		$this->assertSame(
+			'https://moon.hive.pizza/index.php?page=register&referralID=1&src=x&lang=de',
+			$service->footerRegisterUrl(
+				$plainDe,
+				['ref' => 1, 'src' => 'x'],
+				[],
+				'https://moon.hive.pizza/'
+			)
+		);
+		$this->assertSame(
+			'index.php?page=register&src=peakd&lang=de',
+			$service->footerRegisterUrl(
+				'index.php?page=register&lang=de',
+				['utm_source' => 'peakd'],
+				[]
+			)
+		);
+	}
+
+	public function testFooterRegisterUrlForwardsQueryAndCookiesOnCurrentHost(): void
+	{
+		$service = $this->service();
+		$plain = 'https://moon.hive.pizza/index.php?page=register';
+
+		$this->assertSame(
+			'https://moon.hive.pizza/index.php?page=register&referralID=7&src=discord',
+			$service->footerRegisterUrl(
+				$plain,
+				['ref' => 7, 'src' => 'Discord'],
+				[],
+				'https://moon.hive.pizza/'
+			)
+		);
+		$this->assertSame(
+			'https://moonsiege.com/index.php?page=register&referralID=9&src=email',
+			$service->footerRegisterUrl(
+				'https://moonsiege.com/index.php?page=register',
+				[],
+				[
+					ReferralCaptureService::COOKIE_REF => '9',
+					ReferralCaptureService::COOKIE_SRC => 'email',
+				],
+				'https://moonsiege.com/'
+			)
+		);
+		$this->assertSame(
+			'https://moon.hive.pizza/index.php?page=register&src=peakd',
+			$service->footerRegisterUrl(
+				$plain,
+				['utm_source' => 'peakd'],
+				[],
+				'https://moon.hive.pizza/'
+			)
+		);
+	}
+
+	public function testIncomingTrackingQueryKeepsSanitizedRefReferralIdSrcAndUtm(): void
+	{
+		$this->assertSame(
+			[
+				'ref' => 1,
+				'referralID' => 9,
+				'src' => 'x',
+				'utm_source' => 'peakd',
+			],
+			ReferralCaptureService::incomingTrackingQuery([
+				'ref' => 1,
+				'referralID' => 9,
+				'src' => 'X',
+				'utm_source' => 'PeakD',
+				'page' => 'disclaimer',
+				'redirect' => 'https://evil.example/',
+				'lang' => 'de',
+			])
+		);
+		$this->assertSame(
+			[],
+			ReferralCaptureService::incomingTrackingQuery([
+				'ref' => ['1'],
+				'referralID' => 'nope',
+				'src' => '!!!',
+				'utm_source' => ['peakd'],
+			])
+		);
+	}
+
+	public function testRelativeLoginUrlWithIncomingTrackingStaysOnIndexPhp(): void
+	{
+		$target = ReferralCaptureService::relativeLoginUrlWithIncomingTracking(
+			'index.php?page=disclamer&lang=de',
+			[
+				'ref' => 1,
+				'src' => 'x',
+				'utm_source' => 'peakd',
+				'next' => 'https://evil.example/',
+			]
+		);
+
+		$this->assertSame(
+			'index.php?page=disclamer&lang=de&ref=1&src=x&utm_source=peakd',
+			$target
+		);
+		$this->assertStringStartsWith('index.php?', $target);
+		$this->assertDoesNotMatchRegularExpression('#^https?://#i', $target);
+		$this->assertStringNotContainsString('evil.example', $target);
+
+		$this->assertSame(
+			'index.php?page=disclamer',
+			ReferralCaptureService::relativeLoginUrlWithIncomingTracking(
+				'index.php?page=disclamer',
+				[]
+			)
+		);
+		$this->assertSame(
+			'https://evil.example/phish',
+			ReferralCaptureService::relativeLoginUrlWithIncomingTracking(
+				'https://evil.example/phish',
+				['ref' => 1, 'src' => 'x']
+			)
+		);
+	}
+
+	public function testPublicCodeFromIgnoresArrayRef(): void
+	{
+		$this->assertSame(7, ReferralCaptureService::publicCodeFrom(
+			['ref' => ['1'], 'referralID' => 7],
+			[]
+		));
+	}
+
 	/**
 	 * @return list<int>
 	 */

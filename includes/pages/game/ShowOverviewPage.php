@@ -15,6 +15,7 @@ use HiveNova\Core\DirectiveService;
 use HiveNova\Core\FlyingFleetsTable;
 use HiveNova\Core\PlayerUtil;
 use HiveNova\Core\AuthLevel;
+use HiveNova\Core\ReferralCaptureService;
 
 /**
  *  2Moons 
@@ -384,6 +385,11 @@ class ShowOverviewPage extends AbstractGamePage
 			'planet_temp_min' 			=> $PLANET['temp_min'],
 			'planet_temp_max' 			=> $PLANET['temp_max'],
 			'ref_active'				=> $config->ref_active,
+			'referralLink'				=> ReferralCaptureService::settingsShareUrl(
+				(int) $config->ref_active,
+				(int) $USER['id'],
+				PROTOCOL.HTTP_HOST.HTTP_ROOT
+			),
 			'ref_minpoints'				=> $config->ref_minpoints,
 			'RefLinks'					=> $RefLinks,
 			'chatOnline'				=> [],

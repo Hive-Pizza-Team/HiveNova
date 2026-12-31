@@ -71,7 +71,7 @@ class BattleShareComposerTest extends TestCase
 		$this->assertSame('', $result['draft']['title']);
 		$this->assertStringContainsString('Alice vs Bob', $result['draft']['body']);
 		$this->assertStringContainsString('Attacker won', $result['draft']['body']);
-		$this->assertStringContainsString('https://moon.hive.pizza/game.php?page=raport&raport=abc123&ref=42', $result['draft']['body']);
+		$this->assertStringContainsString('https://moon.hive.pizza/game.php?page=raport&raport=abc123&ref=42&src=battlereport', $result['draft']['body']);
 		$this->assertStringStartsWith('re-peaksnaps-', $result['draft']['permlink']);
 		$this->assertSame('peak.snaps', $result['draft']['parent_author']);
 		$this->assertSame('', $result['draft']['parent_permlink']);
@@ -97,7 +97,7 @@ class BattleShareComposerTest extends TestCase
 		);
 
 		$this->assertTrue($result['canShare']);
-		$this->assertStringContainsString('https://moon.hive.pizza/game.php?page=raport&raport=abc123', $result['draft']['body']);
+		$this->assertStringContainsString('https://moon.hive.pizza/game.php?page=raport&raport=abc123&src=battlereport', $result['draft']['body']);
 		$this->assertStringNotContainsString('ref=', $result['draft']['body']);
 	}
 
@@ -285,7 +285,7 @@ class BattleShareComposerTest extends TestCase
 		);
 
 		$this->assertSame(
-			'https://moon.hive.pizza/uni1/game.php?page=raport&raport=1002c6a3ab8aff2c6faeb1fbb6a9320b&mode=battlehall&ref=42',
+			'https://moon.hive.pizza/uni1/game.php?page=raport&raport=1002c6a3ab8aff2c6faeb1fbb6a9320b&mode=battlehall&ref=42&src=battlereport',
 			$url
 		);
 	}
@@ -299,7 +299,7 @@ class BattleShareComposerTest extends TestCase
 			false
 		);
 
-		$this->assertSame('https://moon.hive.pizza/uni1/game.php?page=raport&raport=abc123', $url);
+		$this->assertSame('https://moon.hive.pizza/uni1/game.php?page=raport&raport=abc123&src=battlereport', $url);
 	}
 
 	public function testSnapBodyFitsTypicalRaportUrlWithinLimit(): void
